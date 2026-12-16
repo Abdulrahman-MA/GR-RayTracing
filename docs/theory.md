@@ -70,8 +70,8 @@ Future-directed photon momenta satisfy $p_t < 0$ (energy $E = -p_t > 0$).
 At the camera position $x_{\text{obs}}$, a local orthonormal tetrad $e_{(a)}^\mu$ ($a = 0, 1, 2, 3$) satisfies:
 $$g_{\mu\nu} e_{(a)}^\mu e_{(b)}^\nu = \eta_{ab} = \text{diag}(-1, 1, 1, 1)$$
 
-Given a pixel on the screen corresponding to a unit spatial direction $\hat{n} = (n_1, n_2, n_3)$ in the observer's rest frame, the local 4-momentum is:
-$$p^{(a)} = (-1, n_1, n_2, n_3)$$
+Given a pixel on the screen corresponding to a unit inward look direction $\hat{n} = (n_1, n_2, n_3)$ in the observer's rest frame, the future-directed arriving photon 4-momentum is:
+$$p^{(a)} = (+1, -n_1, -n_2, -n_3)$$
 
 The coordinate 4-momentum is reconstructed as:
 $$p^\mu = p^{(a)} e_{(a)}^\mu$$

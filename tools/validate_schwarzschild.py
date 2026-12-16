@@ -54,6 +54,10 @@ def run_validation():
     for b in b_values:
         measured = compute_deflection(b)
         expected = 4.0 / b
+        if measured is None:
+            print(f"b = {b:6.1f} | Measured: None (failed to escape) | Expected: {expected:.5f} rad")
+            passed = False
+            continue
         rel_diff = np.abs(measured - expected) / expected
         print(f"b = {b:6.1f} | Measured: {measured:.5f} rad | Expected: {expected:.5f} rad | Rel Diff: {rel_diff:.2e}")
         if rel_diff > 0.08:

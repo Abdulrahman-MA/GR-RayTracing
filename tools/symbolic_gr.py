@@ -487,7 +487,22 @@ def verify_kerr_and_cpp():
     assert sp.cancel(dg_dth_sym[2, 2] - cpp_dg_dth_22) == 0
     assert sp.cancel(dg_dth_sym[3, 3] - cpp_dg_dth_33) == 0
 
-    print("[Step 6] C++ `KerrMetric.cpp` analytical partial derivatives (dg/dr, dg/dtheta): 100% EXACT MATCH\n")
+    print("[Step 6] C++ `KerrMetric.cpp` analytical partial derivatives (dg/dr, dg/dtheta): 100% EXACT MATCH")
+
+    # 5. Verify contravariant metric derivatives identity: -g^{-1} (dg/dx^a) g^{-1} == d(g^{-1})/dx^a
+    d_ginv_dr_identity = -g_inv_cpp * dg_dr_sym * g_inv_cpp
+    d_ginv_dr_direct = g_inv_cpp.diff(r)
+    d_ginv_dth_identity = -g_inv_cpp * dg_dth_sym * g_inv_cpp
+    d_ginv_dth_direct = g_inv_cpp.diff(th)
+
+    for i in range(4):
+        for j in range(4):
+            diff_r = sp.cancel((d_ginv_dr_identity[i, j] - d_ginv_dr_direct[i, j]).subs(sp.cos(th) ** 2, 1 - sin2))
+            assert diff_r == 0, f"Kerr d(g^uv)/dr mismatch at ({i}, {j}): {diff_r}"
+            diff_th = sp.cancel((d_ginv_dth_identity[i, j] - d_ginv_dth_direct[i, j]).subs(sp.cos(th) ** 2, 1 - sin2))
+            assert diff_th == 0, f"Kerr d(g^uv)/dtheta mismatch at ({i}, {j}): {diff_th}"
+
+    print("[Step 7] Contravariant derivative identity -g^{-1}(dg)g^{-1} == d(g^{-1}): 100% EXACT MATCH\n")
 
 
 if __name__ == "__main__":

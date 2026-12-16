@@ -1,10 +1,56 @@
 #include "grrt/metrics/SchwarzschildMetric.hpp"
 #include <cmath>
+#include <stdexcept>
 
 namespace grrt {
 
+namespace {
+
+Matrix4 make_covariant(double r, double f, double sin2_theta) noexcept {
+    Matrix4 cov;
+    cov(0, 0) = -f;
+    cov(1, 1) = 1.0 / f;
+    cov(2, 2) = r * r;
+    cov(3, 3) = r * r * sin2_theta;
+    return cov;
+}
+
+Matrix4 make_inverse(double r, double f, double inv_f, double sin2_theta) noexcept {
+    Matrix4 inv;
+    inv(0, 0) = -inv_f;
+    inv(1, 1) = f;
+    inv(2, 2) = 1.0 / (r * r);
+    inv(3, 3) = 1.0 / (r * r * sin2_theta);
+    return inv;
+}
+
+} // namespace
+
+SchwarzschildMetric::SchwarzschildMetric(double mass) : mass_(mass) {
+    if (!std::isfinite(mass_) || mass_ <= 0.0) {
+        throw std::invalid_argument("SchwarzschildMetric requires finite positive mass");
+    }
+}
+
 double SchwarzschildMetric::horizon_radius() const {
     return 2.0 * mass_;
+}
+
+Matrix4 SchwarzschildMetric::evaluate_covariant(const Coordinates& x) const {
+    const double r = x.r();
+    const double sin_theta = std::sin(x.theta());
+    const double sin2_theta = sin_theta * sin_theta;
+    const double f = 1.0 - (2.0 * mass_) / r;
+    return make_covariant(r, f, sin2_theta);
+}
+
+Matrix4 SchwarzschildMetric::evaluate_inverse(const Coordinates& x) const {
+    const double r = x.r();
+    const double sin_theta = std::sin(x.theta());
+    const double sin2_theta = sin_theta * sin_theta;
+    const double f = 1.0 - (2.0 * mass_) / r;
+    const double inv_f = 1.0 / f;
+    return make_inverse(r, f, inv_f, sin2_theta);
 }
 
 MetricSample SchwarzschildMetric::evaluate(const Coordinates& x) const {
@@ -18,25 +64,11 @@ MetricSample SchwarzschildMetric::evaluate(const Coordinates& x) const {
     const double f = 1.0 - (2.0 * mass_) / r;
     const double inv_f = 1.0 / f;
 
-    sample.covariant(0, 0) = -f;
-    sample.covariant(1, 1) = inv_f;
-    sample.covariant(2, 2) = r * r;
-    sample.covariant(3, 3) = r * r * sin2_theta;
-
-    sample.inverse(0, 0) = -inv_f;
-    sample.inverse(1, 1) = f;
-    sample.inverse(2, 2) = 1.0 / (r * r);
-    sample.inverse(3, 3) = 1.0 / (r * r * sin2_theta);
+    sample.covariant = make_covariant(r, f, sin2_theta);
+    sample.inverse = make_inverse(r, f, inv_f, sin2_theta);
 
     const double df_dr = (2.0 * mass_) / (r * r);
     const double d_inv_f_dr = -df_dr * (inv_f * inv_f);
-
-    sample.derivatives.d_cov[1](0, 0) = -df_dr;
-    sample.derivatives.d_cov[1](1, 1) = d_inv_f_dr;
-    sample.derivatives.d_cov[1](2, 2) = 2.0 * r;
-    sample.derivatives.d_cov[1](3, 3) = 2.0 * r * sin2_theta;
-
-    sample.derivatives.d_cov[2](3, 3) = 2.0 * r * r * sin_theta * cos_theta;
 
     sample.derivatives.d_inv[1](0, 0) = -d_inv_f_dr;
     sample.derivatives.d_inv[1](1, 1) = df_dr;

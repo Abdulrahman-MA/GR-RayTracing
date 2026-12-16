@@ -1,6 +1,8 @@
 #pragma once
 
 #include <array>
+#include <cassert>
+#include <cmath>
 #include <cstddef>
 #include "grrt/math/Coordinates.hpp"
 
@@ -42,8 +44,25 @@ struct GeodesicState {
     [[nodiscard]] constexpr double& p_phi() noexcept { return data[7]; }
     [[nodiscard]] constexpr double p_phi() const noexcept { return data[7]; }
 
-    [[nodiscard]] constexpr double& operator[](std::size_t index) noexcept { return data[index]; }
-    [[nodiscard]] constexpr double operator[](std::size_t index) const noexcept { return data[index]; }
+    [[nodiscard]] static constexpr std::size_t size() noexcept { return 8; }
+
+    [[nodiscard]] bool is_finite() const noexcept {
+        for (double v : data) {
+            if (!std::isfinite(v)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    [[nodiscard]] constexpr double& operator[](std::size_t index) noexcept {
+        assert(index < 8);
+        return data[index];
+    }
+    [[nodiscard]] constexpr double operator[](std::size_t index) const noexcept {
+        assert(index < 8);
+        return data[index];
+    }
 
     [[nodiscard]] constexpr Coordinates position() const noexcept {
         return Coordinates{data[0], data[1], data[2], data[3]};

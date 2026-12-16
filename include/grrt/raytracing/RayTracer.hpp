@@ -12,6 +12,8 @@ namespace grrt {
 struct RayTracerConfig {
     double escape_radius{100.0};
     double capture_margin{0.02};
+    bool backward_integration{true};
+    bool track_hamiltonian_drift{true};
     IntegratorConfig integrator_config{};
     AccretionDisk disk{};
 };
@@ -19,6 +21,7 @@ struct RayTracerConfig {
 struct RayResult {
     RayOutcome outcome{RayOutcome::NumericalFailure};
     std::size_t steps{0};
+    std::size_t rejected_steps{0};
     GeodesicState final_state{};
     DiskIntersection disk_intersection{};
     double initial_hamiltonian{0.0};

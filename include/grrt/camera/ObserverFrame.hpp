@@ -2,6 +2,7 @@
 
 #include <array>
 #include "grrt/math/Coordinates.hpp"
+#include "grrt/math/Matrix4.hpp"
 #include "grrt/metrics/Metric.hpp"
 
 namespace grrt {
@@ -22,7 +23,7 @@ public:
 private:
     Coordinates position_;
     std::array<Coordinates, 4> tetrad_{};
-    MetricSample sample_{};
+    Matrix4 covariant_{};
 };
 
 }
