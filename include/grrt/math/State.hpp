@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cassert>
 #include <cstddef>
 
 namespace grrt {
@@ -13,8 +14,16 @@ struct State {
 
     constexpr State(std::array<double, N> values) noexcept : data(values) {}
 
-    [[nodiscard]] constexpr double& operator[](std::size_t index) noexcept { return data[index]; }
-    [[nodiscard]] constexpr double operator[](std::size_t index) const noexcept { return data[index]; }
+    [[nodiscard]] static constexpr std::size_t size() noexcept { return N; }
+
+    [[nodiscard]] constexpr double& operator[](std::size_t index) noexcept {
+        assert(index < N);
+        return data[index];
+    }
+    [[nodiscard]] constexpr double operator[](std::size_t index) const noexcept {
+        assert(index < N);
+        return data[index];
+    }
 
     constexpr State& operator+=(const State& rhs) noexcept {
         for (std::size_t i = 0; i < N; ++i) {

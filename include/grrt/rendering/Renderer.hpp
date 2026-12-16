@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include "grrt/camera/Camera.hpp"
 #include "grrt/metrics/Metric.hpp"
 #include "grrt/raytracing/RayTracer.hpp"
@@ -15,12 +16,23 @@ struct RenderConfig {
     unsigned int num_threads{0};
 };
 
+struct RenderStats {
+    std::size_t captured{0};
+    std::size_t escaped{0};
+    std::size_t disk_intersections{0};
+    std::size_t max_steps{0};
+    std::size_t numerical_failures{0};
+    std::size_t total_steps{0};
+    double max_hamiltonian_drift{0.0};
+};
+
 class Renderer {
 public:
     explicit Renderer(RenderConfig config = {}) noexcept : config_(config) {}
 
     [[nodiscard]] Image render(
-        const Camera& camera, const Metric& metric, const RayTracer& ray_tracer) const;
+        const Camera& camera, const Metric& metric, const RayTracer& ray_tracer,
+        RenderStats* out_stats = nullptr) const;
 
     [[nodiscard]] const RenderConfig& config() const noexcept { return config_; }
     void set_config(const RenderConfig& config) noexcept { config_ = config; }

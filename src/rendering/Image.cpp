@@ -1,10 +1,22 @@
 #include "grrt/rendering/Image.hpp"
 #include <fstream>
+#include <stdexcept>
 
 namespace grrt {
 
 Image::Image(int width, int height)
-    : width_(width), height_(height), data_(static_cast<std::size_t>(width * height * 3), 0) {}
+    : width_(width), height_(height) {
+    if (width <= 0 || height <= 0) {
+        throw std::invalid_argument("Image dimensions must be positive");
+    }
+    const auto w = static_cast<std::size_t>(width);
+    const auto h = static_cast<std::size_t>(height);
+    const std::size_t max_pixels = data_.max_size() / 3;
+    if (w > max_pixels / h) {
+        throw std::invalid_argument("Image dimensions exceed maximum buffer capacity");
+    }
+    data_.assign(w * h * 3, 0);
+}
 
 void Image::set_pixel(int x, int y, ColorRGB color) {
     set_pixel(x, y, color.r, color.g, color.b);
@@ -14,7 +26,8 @@ void Image::set_pixel(int x, int y, std::uint8_t r, std::uint8_t g, std::uint8_t
     if (x < 0 || x >= width_ || y < 0 || y >= height_) {
         return;
     }
-    const std::size_t idx = static_cast<std::size_t>((y * width_ + x) * 3);
+    const std::size_t idx =
+        (static_cast<std::size_t>(y) * static_cast<std::size_t>(width_) + static_cast<std::size_t>(x)) * 3;
     data_[idx] = r;
     data_[idx + 1] = g;
     data_[idx + 2] = b;
@@ -24,7 +37,8 @@ ColorRGB Image::get_pixel(int x, int y) const {
     if (x < 0 || x >= width_ || y < 0 || y >= height_) {
         return ColorRGB{0, 0, 0};
     }
-    const std::size_t idx = static_cast<std::size_t>((y * width_ + x) * 3);
+    const std::size_t idx =
+        (static_cast<std::size_t>(y) * static_cast<std::size_t>(width_) + static_cast<std::size_t>(x)) * 3;
     return ColorRGB{data_[idx], data_[idx + 1], data_[idx + 2]};
 }
 

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 
 namespace grrt {
 
@@ -38,10 +39,15 @@ public:
 
     [[nodiscard]] StepResult adaptive_dormand_prince_step(
         const SystemType& system, const StateType& y, double dt) const {
-        constexpr double c2 = 1.0 / 5.0;
-        constexpr double c3 = 3.0 / 10.0;
-        constexpr double c4 = 4.0 / 5.0;
-        constexpr double c5 = 8.0 / 9.0;
+        if (!(dt > 0.0) || !std::isfinite(dt)) {
+            return StepResult{
+                y,
+                dt,
+                config_.min_step_size,
+                std::numeric_limits<double>::quiet_NaN(),
+                false
+            };
+        }
 
         constexpr double a21 = 1.0 / 5.0;
 
@@ -88,12 +94,30 @@ public:
         const StateType y4 = y + (k1 * bs1 + k3 * bs3 + k4 * bs4 + k5 * bs5 + k6 * bs6 + k7 * bs7) * dt;
 
         double max_err_ratio = 0.0;
-        constexpr std::size_t n_components = sizeof(StateType) / sizeof(double);
+        constexpr std::size_t n_components = StateType::size();
 
         for (std::size_t i = 0; i < n_components; ++i) {
+            if (!std::isfinite(y5[i]) || !std::isfinite(y4[i])) {
+                return StepResult{
+                    y,
+                    dt,
+                    std::max(config_.min_step_size, 0.5 * dt),
+                    std::numeric_limits<double>::quiet_NaN(),
+                    false
+                };
+            }
             const double diff = std::abs(y5[i] - y4[i]);
             const double scale = config_.abs_tol + config_.rel_tol * std::max(std::abs(y[i]), std::abs(y5[i]));
             const double ratio = diff / scale;
+            if (!std::isfinite(ratio)) {
+                return StepResult{
+                    y,
+                    dt,
+                    std::max(config_.min_step_size, 0.5 * dt),
+                    std::numeric_limits<double>::quiet_NaN(),
+                    false
+                };
+            }
             if (ratio > max_err_ratio) {
                 max_err_ratio = ratio;
             }
