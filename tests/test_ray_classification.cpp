@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 #include <numbers>
+#include <vector>
 #include "grrt/camera/Camera.hpp"
 #include "grrt/metrics/SchwarzschildMetric.hpp"
 #include "grrt/raytracing/RayTracer.hpp"
@@ -88,4 +89,51 @@ TEST_CASE("Non-finite initial state returns NumericalFailure with zero steps", "
     const auto res = tracer.trace_ray(bad_state, metric);
     REQUIRE(res.outcome == grrt::RayOutcome::NumericalFailure);
     REQUIRE(res.steps == 0);
+}
+
+TEST_CASE("RayTracer records full trajectory matching initial_state, final_state, and step count", "[ray_classification]") {
+    const grrt::SchwarzschildMetric metric(1.0);
+
+    grrt::RayTracerConfig config;
+    config.escape_radius = 60.0;
+    config.capture_margin = 0.05;
+    config.backward_integration = false;
+    config.integrator_config.abs_tol = 1e-8;
+    config.integrator_config.rel_tol = 1e-8;
+    config.integrator_config.initial_step_size = 0.05;
+    config.integrator_config.min_step_size = 1e-5;
+    config.integrator_config.max_step_size = 0.5;
+    config.integrator_config.max_steps = 15000;
+
+    const grrt::RayTracer tracer(config);
+
+    const double r_init = 40.0;
+    const double theta = std::numbers::pi * 0.5;
+    const double pt = -1.0;
+    const double f = 1.0 - 2.0 / r_init;
+
+    auto make_ray = [&](double b) {
+        const double pphi = b;
+        const double pr_sq = (pt * pt / f - pphi * pphi / (r_init * r_init)) / f;
+        const double pr = -std::sqrt(std::max(0.0, pr_sq));
+        return grrt::GeodesicState(0.0, r_init, theta, 0.0, pt, pr, 0.0, pphi);
+    };
+
+    std::vector<grrt::GeodesicState> trajectory(5);
+
+    const auto captured_init = make_ray(4.5);
+    const auto captured_res = tracer.trace_ray(captured_init, metric, &trajectory);
+    REQUIRE(captured_res.outcome == grrt::RayOutcome::Captured);
+    REQUIRE(captured_res.steps > 0);
+    REQUIRE(trajectory.size() == captured_res.steps + 1);
+    REQUIRE(trajectory.front().data == captured_init.data);
+    REQUIRE(trajectory.back().data == captured_res.final_state.data);
+
+    const auto escaped_init = make_ray(10.0);
+    const auto escaped_res = tracer.trace_ray(escaped_init, metric, &trajectory);
+    REQUIRE(escaped_res.outcome == grrt::RayOutcome::Escaped);
+    REQUIRE(escaped_res.steps > 0);
+    REQUIRE(trajectory.size() == escaped_res.steps + 1);
+    REQUIRE(trajectory.front().data == escaped_init.data);
+    REQUIRE(trajectory.back().data == escaped_res.final_state.data);
 }

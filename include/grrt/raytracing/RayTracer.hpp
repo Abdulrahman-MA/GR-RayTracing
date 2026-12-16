@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <vector>
 #include "grrt/geodesics/GeodesicState.hpp"
 #include "grrt/geodesics/Integrator.hpp"
 #include "grrt/metrics/Metric.hpp"
@@ -32,7 +33,10 @@ class RayTracer {
 public:
     explicit RayTracer(RayTracerConfig config = {}) noexcept : config_(config) {}
 
-    [[nodiscard]] RayResult trace_ray(const GeodesicState& initial_state, const Metric& metric) const;
+    [[nodiscard]] RayResult trace_ray(
+        const GeodesicState& initial_state,
+        const Metric& metric,
+        std::vector<GeodesicState>* out_trajectory = nullptr) const;
     [[nodiscard]] const RayTracerConfig& config() const noexcept { return config_; }
     void set_config(const RayTracerConfig& config) noexcept { config_ = config; }
 

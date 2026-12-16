@@ -5,7 +5,10 @@
 
 namespace grrt {
 
-RayResult RayTracer::trace_ray(const GeodesicState& initial_state, const Metric& metric) const {
+RayResult RayTracer::trace_ray(
+    const GeodesicState& initial_state,
+    const Metric& metric,
+    std::vector<GeodesicState>* out_trajectory) const {
     RayResult result;
     GeodesicState current_state = initial_state;
 
@@ -17,10 +20,18 @@ RayResult RayTracer::trace_ray(const GeodesicState& initial_state, const Metric&
         !(init_dt > 0.0) || !std::isfinite(init_dt) ||
         !(min_dt > 0.0) || !std::isfinite(min_dt) ||
         !(max_dt >= min_dt) || !std::isfinite(max_dt)) {
+        if (out_trajectory != nullptr) {
+            out_trajectory->clear();
+        }
         result.outcome = RayOutcome::NumericalFailure;
         result.steps = 0;
         result.final_state = current_state;
         return result;
+    }
+
+    if (out_trajectory != nullptr) {
+        out_trajectory->clear();
+        out_trajectory->push_back(initial_state);
     }
 
     const double r_horizon = metric.horizon_radius();
@@ -117,6 +128,9 @@ RayResult RayTracer::trace_ray(const GeodesicState& initial_state, const Metric&
 
         dt = step_res.next_dt;
         ++result.steps;
+        if (out_trajectory != nullptr) {
+            out_trajectory->push_back(step_res.next_state);
+        }
 
         if (config_.disk.is_enabled()) {
             const auto disk_hit = config_.disk.check_crossing(
