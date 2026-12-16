@@ -3,8 +3,11 @@
 #include <cmath>
 #include <numbers>
 #include <stdexcept>
+#include "grrt/camera/Camera.hpp"
 #include "grrt/metrics/SchwarzschildMetric.hpp"
 #include "grrt/objects/AccretionDisk.hpp"
+#include "grrt/raytracing/RayTracer.hpp"
+#include "grrt/rendering/Renderer.hpp"
 
 TEST_CASE("Kerr prograde ISCO radius matches Bardeen-Press-Teukolsky values", "[accretion_disk]") {
     REQUIRE_THAT(grrt::AccretionDisk::kerr_prograde_isco(1.0, 0.0), Catch::Matchers::WithinAbs(6.0, 1e-12));
@@ -84,4 +87,59 @@ TEST_CASE("AccretionDisk Doppler asymmetry and normalized g^4 bolometric intensi
     REQUIRE_THAT(hit_rec.intensity, Catch::Matchers::WithinAbs(std::pow(hit_rec.frequency_shift, 4.0), 1e-10));
     REQUIRE(hit_app.intensity > 0.1);
     REQUIRE(hit_rec.intensity > 0.1);
+}
+
+TEST_CASE("Renderer 16x16 smoke test with accretion disk, sky backgrounds, and AA", "[accretion_disk]") {
+    const grrt::SchwarzschildMetric metric(1.0);
+
+    grrt::CameraConfig cam_config;
+    cam_config.position = grrt::Coordinates(0.0, 40.0, 1.35, 0.0);
+    cam_config.width = 16;
+    cam_config.height = 16;
+    cam_config.fov_radians = 1.2;
+    const grrt::Camera camera(metric, cam_config);
+
+    grrt::RayTracerConfig tracer_config;
+    tracer_config.escape_radius = 80.0;
+    tracer_config.capture_margin = 0.05;
+    tracer_config.integrator_config.abs_tol = 1e-7;
+    tracer_config.integrator_config.rel_tol = 1e-7;
+    tracer_config.integrator_config.initial_step_size = 0.05;
+    tracer_config.integrator_config.min_step_size = 1e-5;
+    tracer_config.integrator_config.max_step_size = 0.5;
+    tracer_config.integrator_config.max_steps = 10000;
+    tracer_config.disk = grrt::AccretionDisk(6.0, 20.0, true);
+    const grrt::RayTracer tracer(tracer_config);
+
+    auto has_lit_pixel = [](const grrt::Image& img) {
+        for (int y = 0; y < img.height(); ++y) {
+            for (int x = 0; x < img.width(); ++x) {
+                const auto px = img.get_pixel(x, y);
+                if (px.r > 0 || px.g > 0 || px.b > 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+
+    for (const auto bg_mode : {grrt::BackgroundMode::Stars, grrt::BackgroundMode::Grid}) {
+        grrt::RenderConfig render_config;
+        render_config.background_mode = bg_mode;
+        render_config.aa_samples = 2;
+        render_config.num_threads = 2;
+        const grrt::Renderer renderer(render_config);
+
+        grrt::RenderStats stats;
+        const grrt::Image img = renderer.render(camera, metric, tracer, &stats);
+
+        REQUIRE(img.width() == 16);
+        REQUIRE(img.height() == 16);
+        REQUIRE(stats.numerical_failures == 0);
+        REQUIRE(stats.max_steps == 0);
+        REQUIRE(stats.disk_intersections > 0);
+        REQUIRE(stats.escaped > 0);
+        REQUIRE(stats.captured + stats.escaped + stats.disk_intersections == 16u * 16u * 4u);
+        REQUIRE(has_lit_pixel(img));
+    }
 }
