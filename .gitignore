@@ -18,4 +18,4 @@ results/measurements/*.csv
 graphify-out/cache/
 .DS_Store
 docs/LEARNING_AND_AUDIT_LOG.md
-docs/feature-plans/
+archive/
