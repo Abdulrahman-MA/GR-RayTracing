@@ -211,3 +211,9 @@ The Catch2 suite (`grrt_tests`) passes **24 test cases / 725 assertions** coveri
 - [Development Log](docs/development-log.md) — Milestone history from baseline engine to Tier 3 visualization and validation
 - [EGM Review Report](docs/EGM_REVIEW_REPORT.md) — Synthesized multi-reviewer audit findings and architectural decisions
 - [Refactoring & Feature Roadmap](docs/REFACTORING_AND_FEATURE_ROADMAP.md) — Post-audit staged execution plan
+
+---
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
